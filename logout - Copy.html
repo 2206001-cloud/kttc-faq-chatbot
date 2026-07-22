@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Logout | KTTC Admin</title>
+
+<link rel="stylesheet" href="style.css">
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+<style>
+
+body{
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+background:#f4f6f9;
+}
+
+.logout-box{
+
+background:white;
+padding:40px;
+border-radius:12px;
+box-shadow:0 4px 12px rgba(0,0,0,.1);
+text-align:center;
+width:420px;
+
+}
+
+.logout-box i{
+
+font-size:70px;
+color:#b22222;
+margin-bottom:20px;
+
+}
+
+.logout-box h2{
+
+margin-bottom:15px;
+
+}
+
+.logout-box p{
+
+color:#666;
+margin-bottom:30px;
+
+}
+
+.btn{
+
+padding:12px 25px;
+border:none;
+border-radius:6px;
+cursor:pointer;
+font-size:15px;
+
+}
+
+.logout{
+
+background:#b22222;
+color:white;
+margin-right:10px;
+
+}
+
+.cancel{
+
+background:#6c757d;
+color:white;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="logout-box">
+
+<i class="fa-solid fa-right-from-bracket"></i>
+
+<h2>Logout</h2>
+
+<p>Are you sure you want to log out of the KTTC FAQ Admin Dashboard?</p>
+
+<button class="btn logout" onclick="logout()">
+
+Yes, Logout
+
+</button>
+
+<button class="btn cancel" onclick="window.location='admin.html'">
+
+Cancel
+
+</button>
+
+</div>
+
+<script>
+
+function logout(){
+
+// Later this will clear the admin session
+
+alert("Logged out successfully.");
+
+window.location="login.html";
+
+}
+
+</script>
+
+</body>
+
+</html>
