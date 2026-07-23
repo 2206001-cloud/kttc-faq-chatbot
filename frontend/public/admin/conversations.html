@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Conversation Logs | KTTC FAQ Chatbot</title>
+
+<link rel="stylesheet" href="style.css">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<script>
+if (!localStorage.getItem("admin_token")) { window.location = "/admin/login.html"; }
+</script>
+
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<div class="logo">
+KTTC Admin
+</div>
+
+<ul>
+
+<li><a href="dashboard.html"><i class="fa fa-chart-line"></i> Dashboard</a></li>
+
+<li><a href="faq.html"><i class="fa fa-circle-question"></i> FAQ Management</a></li>
+
+<li><a href="live-chat.html"><i class="fa fa-comments"></i> Live Chat</a></li>
+
+<li class="active"><a href="conversations.html"><i class="fa fa-clock-rotate-left"></i> Conversation Logs</a></li>
+
+<a href="logout.html">
+    <i class="fa fa-right-from-bracket"></i>
+    Logout
+</a>
+
+</ul>
+
+</div>
+
+<div class="main">
+
+<div class="topbar">
+
+<h2>Conversation Logs</h2>
+
+<input class="search" placeholder="Search conversations...">
+
+</div>
+
+<div class="chatLayout">
+
+<div class="conversationList">
+
+<div class="userItem">
+
+<h4>Christine Macharia</h4>
+
+<p>Hello</p>
+
+<small>Today 7:42 PM</small>
+
+</div>
+
+<div class="userItem">
+
+<h4>John Kamau</h4>
+
+<p>Admission requirements</p>
+
+<small>Today 5:10 PM</small>
+
+</div>
+
+<div class="userItem">
+
+<h4>Mary Wanjiku</h4>
+
+<p>Courses offered</p>
+
+<small>Yesterday</small>
+
+</div>
+
+<div class="userItem">
+
+<h4>Peter Mwangi</h4>
+
+<p>Hostel fees</p>
+
+<small>Yesterday</small>
+
+</div>
+
+</div>
+
+<div class="chatWindow">
+
+<div class="chatHeader">
+
+<div>
+
+<h3>Christine Macharia</h3>
+
+<small>Active Conversation</small>
+
+</div>
+
+<i class="fa fa

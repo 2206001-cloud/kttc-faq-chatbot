@@ -1,9 +1,0 @@
-{
-  "name": "kttc-chatbot",
-  "lockfileVersion": 3,
-  "requires": true,
-  "packages": {},
-  "dependencies": {
-    "express": "^5.2.1"
-  }
-}

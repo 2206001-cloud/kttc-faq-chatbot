@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KTTC Trainer Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="logo">
+            <div class="logo-icon">K</div>
+            <div>
+                <div style="font-size: 16px;">KTTC Trainer</div>
+                <div style="font-size: 11px; opacity: 0.7; font-weight: normal;">FAQ Chatbot</div>
+            </div>
+        </div>
+        <div class="menu">
+            <a href="#" class="active" onclick="switchTab('chat')" id="nav-chat">
+                <i class="fas fa-comments"></i> <span>Chat</span>
+            </a>
+            <a href="#" onclick="switchTab('history')" id="nav-history">
+                <i class="fas fa-history"></i> <span>History</span>
+            </a>
+            <a href="#" onclick="switchTab('profile')" id="nav-profile">
+                <i class="fas fa-user"></i> <span>Profile</span>
+            </a>
+        </div>
+        <div class="menu menu-bottom">
+            <a href="#" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+        <div class="topbar">
+            <h2 id="page-title">Chat</h2>
+            <div class="user-info">
+                <span id="user-email" style="font-size: 14px; color: #666;"></span>
+                <div class="user-avatar" id="user-avatar">T</div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Chat Tab -->
+            <div id="tab-chat" class="tab-section active">
+                <div class="chat-wrapper">
+                    <div id="chat-messages" class="chat-messages">
+                        <div class="welcome-msg">
+                            <i class="fas fa-graduation-cap"></i>
+                            <h3>Welcome to KTTC FAQ Chatbot</h3>
+                            <p>Ask anything about KTTC - admissions, courses, fees, schedules, HR policies, and more.</p>
+                        </div>
+                    </div>
+                    <div class="quick-replies">
+                        <button onclick="quickReply('What are the admission requirements?')">Admission Requirements</button>
+                        <button onclick="quickReply('How much is tuition?')">Tuition Fees</button>
+                        <button onclick="quickReply('What courses are offered?')">Courses</button>
+                        <button onclick="quickReply('What is the training schedule?')">Training Schedule</button>
+                        <button onclick="quickReply('How do I apply for leave?')">Leave Policy</button>
+                        <button onclick="quickReply('How do I submit student grades?')">Student Grades</button>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chat-input" placeholder="Ask anything about KTTC..." onkeydown="if(event.key==='Enter')sendMessage()">
+                        <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i> Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Tab -->
+            <div id="tab-history" class="tab-section">
+                <button class="btn-clear" onclick="clearHistory()"><i class="fas fa-trash"></i> Clear All History</button>
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;">#</th>
+                            <th>Question</th>
+                            <th>Answer</th>
+                            <th>Date</th>
+                            <th style="width: 80px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-tbody">
+                        <tr><td colspan="5" style="text-align: center; padding: 40px; color: #999;">Loading history...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Profile Tab -->
+            <div id="tab-profile" class="tab-section">
+                <div class="profile-card">
+                    <h3><i class="fas fa-user-circle"></i> My Profile</h3>
+                    <div class="profile-field">
+                        <span class="label">Email</span>
+                        <span class="value" id="profile-email">-</span>
+                    </div>
+                    <div class="profile-field">
+                        <span class="label">Member Since</span>
+                        <span class="value" id="profile-created">-</span>
+                    </div>
+                    <div class="profile-field">
+                        <span class="label">Trainer ID</span>
+                        <span class="value" id="profile-id">-</span>
+                    </div>
+                </div>
+
+                <div class="password-card">
+                    <h3><i class="fas fa-lock"></i> Change Password</h3>
+                    <input type="password" id="current-password" placeholder="Current password">
+                    <input type="password" id="new-password" placeholder="New password (min 6 characters)">
+                    <input type="password" id="confirm-new-password" placeholder="Confirm new password">
+                    <button class="btn-save" onclick="changePassword()">Update Password</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>

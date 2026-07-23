@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KTTC FAQ Chatbot - Admin Dashboard</title>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>
+if (!localStorage.getItem("admin_token")) { window.location = "/admin/login.html"; }
+</script>
+
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<div class="logo">
+
+KTTC Admin
+
+</div>
+
+<div class="menu">
+
+<a href="#"><i class="fa fa-chart-line"></i> Dashboard</a>
+
+<a href="faq.html"><i class="fa fa-circle-question"></i> FAQ Management</a>
+
+<a href="live-chat.html"><i class="fa fa-comments"></i> Live Chat</a>
+
+<a href="conversations.html"><i class="fa fa-clock-rotate-left"></i> Conversation Logs</a>
+
+<a href="#"><i class="fa fa-comments"></i> Live Chat</a>
+
+<a href="#"><i class="fa fa-clock-rotate-left"></i> Conversation Logs</a>
+
+<a href="#"><i class="fa fa-users"></i> Users</a>
+
+<a href="#"><i class="fa fa-chart-pie"></i> Analytics</a>
+
+<a href="#"><i class="fa fa-gear"></i> Settings</a>
+
+<a href="logout.html">
+    <i class="fa fa-right-from-bracket"></i>
+    Logout
+</a>
+</div>
+
+</div>
+
+<div class="main">
+
+<div class="topbar">
+
+<input class="search" placeholder="Search...">
+
+<div class="profile">
+
+<i class="fa fa-bell fa-xl"></i>
+
+<i class="fa fa-moon fa-xl"></i>
+
+<img src="https://via.placeholder.com/40" style="border-radius:50%;">
+
+</div>
+
+</div>
+
+<div class="cards">
+
+<div class="card">
+
+<h3>Total FAQs</h3>
+
+<h1>15</h1>
+
+</div>
+
+<div class="card">
+
+<h3>Total Users</h3>
+
+<h1>124</h1>
+
+</div>
+
+<div class="card">
+
+<h3>Total Chats</h3>
+
+<h1>587</h1>
+
+</div>
+
+<div class="card">
+
+<h3>OpenAI Requests</h3>
+
+<h1>1150</h1>
+
+</div>
+
+</div>
+
+<div class="section">
+
+<div class="box">
+
+<h2>Recent FAQs</h2>
+
+<br>
+
+<table>
+
+<tr>
+
+<th>Question</th>
+
+<th>Category</th>
+
+<th>Status</th>
+
+<th>Action</th>
+
+</tr>
+
+<tr>
+
+<td>Admission Requirements</td>
+
+<td>Admissions</td>
+
+<td>Active</td>
+
+<td>
+
+<button class="edit">Edit</button>
+
+<button class="delete">Delete</button>
+
+</td>
+
+</tr>
+
+<tr>
+
+<td>Tuition Fees</td>
+
+<td>Fees</td>
+
+<td>Active</td>
+
+<td>
+
+<button class="edit">Edit</button>
+
+<button class="delete">Delete</button>
+
+</td>
+
+</tr>
+
+</table>
+
+</div>
+
+<div class="box">
+
+<h2>Quick Statistics</h2>
+
+<br>
+
+<p>Total FAQs : <b>15</b></p>
+
+<br>
+
+<p>Categories : <b>6</b></p>
+
+<br>
+
+<p>Today's Chats : <b>37</b></p>
+
+<br>
+
+<p>Users Online : <b>12</b></p>
+
+<br>
+
+<p>OpenAI Status : <span style="color:green;">Connected</span></p>
+
+</div>
+
+</div>
+
+</div>
+
+</body>
+
+</html>

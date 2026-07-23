@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KTTC Admin Login</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <style>
+        body{
+            margin:0;
+            padding:0;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            height:100vh;
+            background:#f4f6f9;
+        }
+        .login-box{
+            background:white;
+            padding:40px;
+            width:400px;
+            border-radius:12px;
+            box-shadow:0 5px 15px rgba(0,0,0,.15);
+        }
+        .login-logo{
+            text-align:center;
+            margin-bottom:20px;
+        }
+        .login-logo i{
+            font-size:60px;
+            color:#b22222;
+        }
+        .login-logo h2{
+            margin-top:10px;
+            color:#b22222;
+        }
+        .login-box input[type=text],
+        .login-box input[type=password]{
+            width:100%;
+            padding:14px;
+            margin:12px 0;
+            border:1px solid #ccc;
+            border-radius:8px;
+            font-size:15px;
+            box-sizing:border-box;
+        }
+        .password{
+            position:relative;
+        }
+        .password i{
+            position:absolute;
+            right:15px;
+            top:27px;
+            cursor:pointer;
+            color:#666;
+        }
+        .login-btn{
+            width:100%;
+            padding:14px;
+            background:#b22222;
+            color:white;
+            border:none;
+            border-radius:8px;
+            font-size:16px;
+            cursor:pointer;
+            margin-top:15px;
+        }
+        .login-btn:hover{
+            background:#8b0000;
+        }
+        .options{
+            display:flex;
+            justify-content:space-between;
+            margin-top:15px;
+            font-size:14px;
+        }
+        .options a{
+            text-decoration:none;
+            color:#b22222;
+        }
+        .footer{
+            text-align:center;
+            margin-top:25px;
+            color:#777;
+            font-size:13px;
+        }
+        .back-link{
+            text-align:center;
+            margin-top:20px;
+        }
+        .back-link a{
+            color:#666;
+            text-decoration:none;
+            font-size:14px;
+        }
+        .back-link a:hover{
+            color:#b22222;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="login-logo">
+            <i class="fa-solid fa-user-shield"></i>
+            <h2>KTTC Admin Login</h2>
+            <p>FAQ Chatbot Management System</p>
+        </div>
+
+        <form onsubmit="login(event)">
+            <input type="text" id="username" placeholder="Username" required>
+            <div class="password">
+                <input type="password" id="password" placeholder="Password" required>
+                <i class="fa-solid fa-eye" onclick="togglePassword()"></i>
+            </div>
+            <button type="submit" class="login-btn">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </button>
+        </form>
+
+        <div class="options">
+            <label><input type="checkbox"> Remember Me</label>
+            <a href="#">Forgot Password?</a>
+        </div>
+
+        <div class="back-link">
+            <a href="/"><i class="fa fa-arrow-left"></i> Back to Trainer Chatbot</a>
+        </div>
+
+        <div class="footer">
+            &copy; 2026 Kenya Technical Trainers College
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(){
+            let pass = document.getElementById("password");
+            pass.type = pass.type === "password" ? "text" : "password";
+        }
+
+        async function login(e){
+            e.preventDefault();
+            let username = document.getElementById("username").value;
+            let password = document.getElementById("password").value;
+
+            try {
+                const res = await fetch("/api/admin/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem("admin_token", data.token);
+                    window.location = "/admin/dashboard.html";
+                } else {
+                    alert(data.message || "Invalid Username or Password");
+                }
+            } catch(err) {
+                alert("Login failed. Please try again.");
+            }
+        }
+    </script>
+</body>
+</html>

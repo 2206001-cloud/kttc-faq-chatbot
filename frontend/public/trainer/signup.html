@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KTTC Trainer Sign Up</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <div class="auth-logo">
+                <div class="logo-icon">K</div>
+                <h2>KTTC Trainer Sign Up</h2>
+                <p>Create your trainer account</p>
+            </div>
+
+            <div id="error-msg" class="auth-error"></div>
+
+            <form onsubmit="signup(event)">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" placeholder="Enter your email" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" placeholder="At least 6 characters" required minlength="6">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="confirm-password" placeholder="Confirm your password" required minlength="6">
+                </div>
+                <button type="submit" class="auth-btn" id="signup-btn">
+                    <i class="fa-solid fa-user-plus"></i> Sign Up
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="login.html">Login</a>
+            </div>
+            <div class="auth-footer" style="margin-top: 12px;">
+                <a href="/"><i class="fa fa-arrow-left"></i> Back to Home</a>
+            </div>
+            <div class="auth-footer" style="margin-top: 20px; color: #999; font-size: 12px;">
+                &copy; 2026 Kenya Technical Trainers College
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if (localStorage.getItem("trainer_token")) {
+            window.location = "dashboard.html";
+        }
+
+        async function signup(e) {
+            e.preventDefault();
+            const btn = document.getElementById("signup-btn");
+            const errorMsg = document.getElementById("error-msg");
+            errorMsg.style.display = "none";
+
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const confirmPassword = document.getElementById("confirm-password").value;
+
+            if (password !== confirmPassword) {
+                errorMsg.textContent = "Passwords do not match";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account...';
+
+            try {
+                const res = await fetch("/api/trainer/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    localStorage.setItem("trainer_token", data.token);
+                    localStorage.setItem("trainer_id", data.trainer_id);
+                    localStorage.setItem("trainer_email", email);
+                    window.location = "dashboard.html";
+                } else {
+                    errorMsg.textContent = data.message || "Signup failed";
+                    errorMsg.style.display = "block";
+                }
+            } catch (err) {
+                errorMsg.textContent = "Signup failed. Please try again.";
+                errorMsg.style.display = "block";
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Sign Up';
+        }
+    </script>
+</body>
+</html>
