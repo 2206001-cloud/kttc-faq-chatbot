@@ -168,10 +168,41 @@ async function loadProfile() {
         const res = await fetch(API_BASE + "/profile", { headers: getHeaders() });
         const data = await res.json();
         document.getElementById("profile-email").textContent = data.email;
+        document.getElementById("profile-fullname").value = data.full_name || "";
+        document.getElementById("profile-phone").value = data.phone || "";
+        document.getElementById("profile-department").value = data.department || "";
+        document.getElementById("profile-bio").value = data.bio || "";
         document.getElementById("profile-created").textContent = new Date(data.created_at).toLocaleDateString();
         document.getElementById("profile-id").textContent = data.trainer_id;
+        document.getElementById("user-email").textContent = data.full_name || data.email;
+        document.getElementById("user-avatar").textContent = (data.full_name || data.email).charAt(0).toUpperCase();
     } catch (err) {
         console.error("Failed to load profile");
+    }
+}
+
+async function updateProfile() {
+    const fullName = document.getElementById("profile-fullname").value;
+    const phone = document.getElementById("profile-phone").value;
+    const department = document.getElementById("profile-department").value;
+    const bio = document.getElementById("profile-bio").value;
+
+    try {
+        const res = await fetch(API_BASE + "/profile", {
+            method: "PUT",
+            headers: getHeaders(),
+            body: JSON.stringify({ full_name: fullName, phone, department, bio })
+        });
+        const data = await res.json();
+        if (data.success) {
+            showToast("Profile updated successfully");
+            document.getElementById("user-email").textContent = fullName || localStorage.getItem("trainer_email");
+            document.getElementById("user-avatar").textContent = (fullName || localStorage.getItem("trainer_email") || "T").charAt(0).toUpperCase();
+        } else {
+            showToast(data.message || "Failed to update profile", true);
+        }
+    } catch (err) {
+        showToast("Failed to update profile", true);
     }
 }
 

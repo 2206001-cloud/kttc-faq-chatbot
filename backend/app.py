@@ -78,6 +78,10 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT NOT NULL UNIQUE,
             password TEXT NOT NULL,
+            full_name TEXT DEFAULT '',
+            phone TEXT DEFAULT '',
+            department TEXT DEFAULT '',
+            bio TEXT DEFAULT '',
             token TEXT,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         )
@@ -94,6 +98,37 @@ def init_db():
     """)
     conn.commit()
     conn.close()
+
+    # Migration: add profile columns if missing
+    conn2 = sqlite3.connect(DB_PATH)
+    c2 = conn2.cursor()
+    for col in ["full_name", "phone", "department", "bio"]:
+        try:
+            c2.execute(f"ALTER TABLE trainers ADD COLUMN {col} TEXT DEFAULT ''")
+        except sqlite3.OperationalError:
+            pass
+    conn2.commit()
+    conn2.close()
+
+    # Migration: fix conversations table if it has wrong schema
+    conn3 = sqlite3.connect(DB_PATH)
+    c3 = conn3.cursor()
+    c3.execute("PRAGMA table_info(conversations)")
+    cols = [row[1] for row in c3.fetchall()]
+    if "trainer_id" not in cols:
+        c3.execute("DROP TABLE IF EXISTS conversations")
+        c3.execute("""
+            CREATE TABLE conversations(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                trainer_id INTEGER,
+                message TEXT NOT NULL,
+                response TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (trainer_id) REFERENCES trainers(id)
+            )
+        """)
+    conn3.commit()
+    conn3.close()
 
 
 GREETINGS = {
@@ -199,7 +234,6 @@ def find_best_faq(user_message, faqs):
     for faq in faqs:
         q_lower = faq["question"].lower()
         cat = faq["category"].lower() if faq["category"] else ""
-        keywords_raw = faq.get("keywords", "") or ""
         answer_lower = faq["answer"].lower()
 
         score = 0
@@ -235,13 +269,13 @@ def find_best_faq(user_message, faqs):
 @app.route("/api/admin/login", methods=["POST"])
 def admin_login():
     data = request.json
-    username = data.get("username", "")
+    username = data.get("username", "").strip().lower()
     password = data.get("password", "")
 
     conn = get_db()
     cursor = conn.cursor()
     hashed = hashlib.sha256(password.encode()).hexdigest()
-    cursor.execute("SELECT * FROM admins WHERE username=? AND password=?", (username, hashed))
+    cursor.execute("SELECT * FROM admins WHERE LOWER(username)=? AND password=?", (username, hashed))
     admin = cursor.fetchone()
 
     if admin:
@@ -289,6 +323,9 @@ def trainer_signup():
     data = request.json
     email = data.get("email", "").strip().lower()
     password = data.get("password", "")
+    full_name = data.get("full_name", "").strip()
+    phone = data.get("phone", "").strip()
+    department = data.get("department", "").strip()
 
     if not email or not password:
         return jsonify({"success": False, "message": "Email and password are required"}), 400
@@ -301,7 +338,10 @@ def trainer_signup():
     hashed = hashlib.sha256(password.encode()).hexdigest()
 
     try:
-        cursor.execute("INSERT INTO trainers(email, password) VALUES(?,?)", (email, hashed))
+        cursor.execute(
+            "INSERT INTO trainers(email, password, full_name, phone, department) VALUES(?,?,?,?,?)",
+            (email, hashed, full_name, phone, department)
+        )
         conn.commit()
         trainer_id = cursor.lastrowid
         token = hashlib.sha256(f"{email}{time.time()}".encode()).hexdigest()
@@ -365,8 +405,35 @@ def trainer_profile():
     return jsonify({
         "email": trainer["email"],
         "trainer_id": trainer["id"],
+        "full_name": trainer["full_name"] or "",
+        "phone": trainer["phone"] or "",
+        "department": trainer["department"] or "",
+        "bio": trainer["bio"] or "",
         "created_at": trainer["created_at"]
     })
+
+
+@app.route("/api/trainer/profile", methods=["PUT"])
+def trainer_update_profile():
+    trainer = verify_trainer_token()
+    if not trainer:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    data = request.json
+    full_name = data.get("full_name", "").strip()
+    phone = data.get("phone", "").strip()
+    department = data.get("department", "").strip()
+    bio = data.get("bio", "").strip()
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE trainers SET full_name=?, phone=?, department=?, bio=? WHERE id=?",
+        (full_name, phone, department, bio, trainer["id"])
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True, "message": "Profile updated successfully"})
 
 
 @app.route("/api/trainer/history", methods=["GET"])
@@ -440,6 +507,120 @@ def trainer_change_password():
     conn.commit()
     conn.close()
     return jsonify({"success": True, "message": "Password updated successfully"})
+
+
+@app.route("/api/trainer/google-login", methods=["POST"])
+def trainer_google_login():
+    data = request.json
+    credential = data.get("credential", "")
+
+    if not credential:
+        return jsonify({"success": False, "message": "No Google credential provided"}), 400
+
+    try:
+        import urllib.request, json as _json
+        req = urllib.request.Request(
+            f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
+        )
+        resp = urllib.request.urlopen(req, timeout=10)
+        google_data = _json.loads(resp.read().decode())
+        email = google_data.get("email", "").strip().lower()
+    except Exception:
+        return jsonify({"success": False, "message": "Invalid Google token"}), 401
+
+    if not email:
+        return jsonify({"success": False, "message": "Could not extract email from Google token"}), 401
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM trainers WHERE email=?", (email,))
+    trainer = cursor.fetchone()
+
+    if not trainer:
+        conn.close()
+        return jsonify({"success": False, "message": "No account found with this email. Please register first."}), 404
+
+    token = hashlib.sha256(f"{email}{time.time()}".encode()).hexdigest()
+    cursor.execute("UPDATE trainers SET token=? WHERE id=?", (token, trainer["id"]))
+    conn.commit()
+    conn.close()
+    return jsonify({"success": True, "token": token, "trainer_id": trainer["id"]})
+
+
+@app.route("/api/trainer/google-signup", methods=["POST"])
+def trainer_google_signup():
+    data = request.json
+    credential = data.get("credential", "")
+
+    if not credential:
+        return jsonify({"success": False, "message": "No Google credential provided"}), 400
+
+    try:
+        import urllib.request, json as _json
+        req = urllib.request.Request(
+            f"https://oauth2.googleapis.com/tokeninfo?id_token={credential}"
+        )
+        resp = urllib.request.urlopen(req, timeout=10)
+        google_data = _json.loads(resp.read().decode())
+        email = google_data.get("email", "").strip().lower()
+    except Exception:
+        return jsonify({"success": False, "message": "Invalid Google token"}), 401
+
+    if not email:
+        return jsonify({"success": False, "message": "Could not extract email from Google token"}), 401
+
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM trainers WHERE email=?", (email,))
+    existing = cursor.fetchone()
+
+    if existing:
+        token = hashlib.sha256(f"{email}{time.time()}".encode()).hexdigest()
+        cursor.execute("UPDATE trainers SET token=? WHERE id=?", (token, existing["id"]))
+        conn.commit()
+        conn.close()
+        return jsonify({"success": True, "token": token, "trainer_id": existing["id"]})
+
+    hashed = hashlib.sha256(f"google_{email}_{time.time()}".encode()).hexdigest()
+    try:
+        cursor.execute("INSERT INTO trainers(email, password) VALUES(?,?)", (email, hashed))
+        conn.commit()
+        trainer_id = cursor.lastrowid
+        token = hashlib.sha256(f"{email}{time.time()}".encode()).hexdigest()
+        cursor.execute("UPDATE trainers SET token=? WHERE id=?", (token, trainer_id))
+        conn.commit()
+        conn.close()
+        return jsonify({"success": True, "token": token, "trainer_id": trainer_id})
+    except sqlite3.IntegrityError:
+        conn.close()
+        return jsonify({"success": False, "message": "Email already registered"}), 409
+
+
+def _smart_fallback(user_message, faqs):
+    u_lower = user_message.lower().strip()
+
+    best_faq = None
+    best_score = 0
+    for faq in faqs:
+        q_words = set(faq["question"].lower().replace("?", "").replace(".", "").split())
+        u_words = set(u_lower.replace("?", "").replace(".", "").replace("!", "").split())
+        overlap = len(q_words & u_words)
+        if overlap > best_score:
+            best_score = overlap
+            best_faq = faq
+
+    if best_faq and best_score >= 2:
+        return best_faq["answer"]
+
+    top_faqs = sorted(faqs, key=lambda f: len(f["question"]), reverse=True)[:8]
+    topic_list = "\n".join([f"- {faq['question']}" for faq in top_faqs])
+
+    return (
+        f"I don't have a specific answer for \"{user_message}\" right now.\n\n"
+        f"Here are some topics I can help with:\n{topic_list}\n\n"
+        "Try rephrasing your question or ask about one of the topics above. "
+        "You can also visit https://kttc.ac.ke or contact the admissions office for more information."
+    )
 
 
 KTTC_SYSTEM_PROMPT = """You are the KTTC FAQ Chatbot, a helpful and knowledgeable assistant for Kenya Technical Trainers College (KTTC), also known as Kenya School of TVET.
@@ -570,29 +751,24 @@ def chat():
 
     matched = find_best_faq(user_message, faqs)
 
-    if matched and not trainer_id:
+    if matched:
         reply = matched["answer"]
+        if trainer_id:
+            conn = get_db()
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO conversations(trainer_id, message, response) VALUES(?,?,?)",
+                (trainer_id, user_message, reply)
+            )
+            conn.commit()
+            conn.close()
         conversation_history.append({"role": "user", "content": user_message})
         conversation_history.append({"role": "assistant", "content": reply})
         return jsonify({"answer": reply, "source": "faq"})
 
     client = get_client()
     if client is None:
-        reply = (
-            "I'm not sure about that specific question. Here's what I can help with:\n"
-            "- Admissions and requirements\n"
-            "- Courses and programs\n"
-            "- Fees and payments\n"
-            "- Hostel accommodation\n"
-            "- Campus facilities\n"
-            "- Career opportunities\n"
-            "- Training schedules and timetables\n"
-            "- HR and administrative policies\n"
-            "- Student management\n"
-            "- Curriculum and course content\n"
-            "- Institutional procedures\n\n"
-            "Try asking about any of these topics, or visit https://kttc.ac.ke for more information."
-        )
+        reply = _smart_fallback(user_message, faqs)
         if trainer_id:
             conn = get_db()
             cursor = conn.cursor()
@@ -651,11 +827,7 @@ def chat():
         if "429" in error_str or "quota" in error_str.lower():
             invalidate_api_key()
 
-        reply = (
-            "I'm having trouble accessing my extended knowledge base right now. "
-            "For detailed information about Kenya Technical Trainers College, "
-            "please visit https://kttc.ac.ke or contact the admissions office."
-        )
+        reply = _smart_fallback(user_message, faqs)
         if trainer_id:
             conn = get_db()
             cursor = conn.cursor()
@@ -721,6 +893,75 @@ def update_faq(faq_id):
     conn.commit()
     conn.close()
     return jsonify({"message": "FAQ Updated"})
+
+
+@app.route("/api/admin/stats", methods=["GET"])
+def admin_stats():
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM admins WHERE token=?", (token,))
+    if not cursor.fetchone():
+        conn.close()
+        return jsonify({"error": "Unauthorized"}), 401
+
+    cursor.execute("SELECT COUNT(*) FROM faqs")
+    total_faqs = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM faqs WHERE status='Active'")
+    active_faqs = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM trainers")
+    total_trainers = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM conversations")
+    total_conversations = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(DISTINCT trainer_id) FROM conversations WHERE trainer_id IS NOT NULL")
+    active_users = cursor.fetchone()[0]
+    conn.close()
+    return jsonify({
+        "total_faqs": total_faqs,
+        "active_faqs": active_faqs,
+        "total_trainers": total_trainers,
+        "total_conversations": total_conversations,
+        "active_users": active_users
+    })
+
+
+@app.route("/api/admin/trainers", methods=["GET"])
+def admin_trainers():
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM admins WHERE token=?", (token,))
+    if not cursor.fetchone():
+        conn.close()
+        return jsonify({"error": "Unauthorized"}), 401
+
+    cursor.execute("SELECT id, email, full_name, phone, department, created_at FROM trainers ORDER BY created_at DESC")
+    trainers = cursor.fetchall()
+    conn.close()
+    return jsonify([dict(row) for row in trainers])
+
+
+@app.route("/api/admin/conversations", methods=["GET"])
+def admin_conversations():
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM admins WHERE token=?", (token,))
+    if not cursor.fetchone():
+        conn.close()
+        return jsonify({"error": "Unauthorized"}), 401
+
+    cursor.execute("""
+        SELECT c.id, c.message, c.response, c.created_at,
+               t.email as trainer_email, t.full_name as trainer_name
+        FROM conversations c
+        LEFT JOIN trainers t ON c.trainer_id = t.id
+        ORDER BY c.created_at DESC
+        LIMIT 100
+    """)
+    convos = cursor.fetchall()
+    conn.close()
+    return jsonify([dict(row) for row in convos])
 
 
 @app.route("/api/health", methods=["GET"])

@@ -3,225 +3,401 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KTTC FAQ Chatbot</title>
+    <title>KTTC - Kenya Technical Trainers College</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-        body { font-family: 'Inter', system-ui, sans-serif; }
-        .chat-bubble-user { background: linear-gradient(135deg, #3b82f6, #1e40af); }
-        .chat-bubble-bot { background: #f3f4f6; }
-        .message { animation: fadeIn 0.3s ease-in; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        * { font-family: 'Inter', system-ui, sans-serif; }
+        html { scroll-behavior: smooth; }
+        .hero-bg {
+            background: linear-gradient(135deg, #9f1d20 0%, #7d1618 50%, #5a0f11 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-bg::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+        }
+        .hero-bg::after {
+            content: '';
+            position: absolute;
+            bottom: -30%;
+            left: -10%;
+            width: 400px;
+            height: 400px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 50%;
+        }
+        .stat-card:hover { transform: translateY(-4px); }
+        .program-card:hover { transform: translateY(-6px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+        .fade-in { animation: fadeInUp 0.6s ease-out forwards; opacity: 0; }
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } from { opacity: 0; transform: translateY(20px); } }
+        .nav-scrolled { background: white; box-shadow: 0 2px 20px rgba(0,0,0,0.1); }
     </style>
 </head>
-<body class="bg-gray-50">
-    <!-- Top Nav -->
-    <nav class="bg-white border-b shadow-sm">
+<body class="bg-white">
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 transition-all duration-300">
         <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 bg-red-600 rounded-xl flex items-center justify-center text-white font-bold text-2xl">K</div>
+                <div class="w-11 h-11 bg-white rounded-xl flex items-center justify-center text-red-700 font-bold text-2xl shadow-lg">K</div>
                 <div>
-                    <h1 class="text-xl font-semibold text-gray-900">KTTC FAQ Bot</h1>
-                    <p class="text-xs text-gray-500">Kenya Technical Trainers College</p>
+                    <h1 class="text-lg font-bold text-white">KTTC</h1>
+                    <p class="text-[11px] text-red-200">Kenya Technical Trainers College</p>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
-                <button onclick="toggleVoice()" class="flex items-center gap-2 px-4 py-2 bg-white border rounded-2xl hover:bg-gray-50 transition-colors">
-                    <i class="fas fa-microphone"></i>
-                    <span id="voice-status" class="text-sm">Voice Off</span>
-                </button>
-                <button onclick="showHistory()" class="flex items-center gap-2 px-4 py-2 bg-white border rounded-2xl hover:bg-gray-50 transition-colors">
-                    <i class="fas fa-history"></i>
-                    <span class="text-sm">History</span>
-                </button>
+            <div class="hidden md:flex items-center gap-8">
+                <a href="#about" class="text-white/80 hover:text-white text-sm font-medium transition-colors">About</a>
+                <a href="#programs" class="text-white/80 hover:text-white text-sm font-medium transition-colors">Programs</a>
+                <a href="#why-kttc" class="text-white/80 hover:text-white text-sm font-medium transition-colors">Why KTTC</a>
+                <a href="/chat" class="text-white/80 hover:text-white text-sm font-medium transition-colors"><i class="fas fa-comments mr-1"></i>Try Chatbot</a>
+                <a href="#contact" class="text-white/80 hover:text-white text-sm font-medium transition-colors">Contact</a>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/trainer/login" class="px-5 py-2.5 text-sm font-semibold text-white border border-white/30 rounded-xl hover:bg-white/10 transition-all">Sign In</a>
+                <a href="/trainer/signup" class="px-5 py-2.5 text-sm font-semibold text-red-700 bg-white rounded-xl hover:bg-gray-100 transition-all shadow-lg">Register</a>
             </div>
         </div>
     </nav>
 
-    <div class="max-w-4xl mx-auto flex h-[calc(100vh-73px)]">
-        <!-- Sidebar History -->
-        <div id="history-sidebar" class="w-80 bg-white border-r hidden lg:flex flex-col">
-            <div class="p-6 border-b">
-                <h2 class="font-semibold text-gray-900">Conversation History</h2>
-            </div>
-            <div id="history-list" class="flex-1 overflow-auto p-4 space-y-2">
-            </div>
-        </div>
-
-        <!-- Main Chat -->
-        <div class="flex-1 flex flex-col">
-            <div id="chat-container" class="flex-1 overflow-auto p-6 space-y-6 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] [background-size:20px_20px]">
-                <div class="max-w-md mx-auto text-center py-12">
-                    <div class="inline-flex items-center justify-center w-20 h-20 bg-red-100 text-red-600 rounded-3xl mb-6">
-                        <i class="fas fa-graduation-cap text-4xl"></i>
+    <!-- Hero Section -->
+    <section class="hero-bg min-h-screen flex items-center pt-20">
+        <div class="max-w-7xl mx-auto px-6 py-20 grid lg:grid-cols-2 gap-16 items-center relative z-10">
+            <div>
+                <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-4 py-2 mb-6">
+                    <span class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
+                    <span class="text-white/90 text-sm font-medium">Admissions Open - January 2026 Intake</span>
+                </div>
+                <h1 class="text-5xl lg:text-6xl font-extrabold text-white leading-tight mb-6">
+                    Train to Become a<br>
+                    <span class="text-red-300">World-Class</span> Technical<br>Trainer
+                </h1>
+                <p class="text-lg text-white/70 mb-8 max-w-lg leading-relaxed">
+                    Kenya Technical Trainers College (KTTC) is the premier institution for training technical teachers and trainers. Join us and shape the future of technical education in Kenya.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="/trainer/signup" class="px-8 py-4 bg-white text-red-700 font-bold rounded-xl hover:bg-gray-100 transition-all shadow-xl text-base flex items-center gap-2">
+                        <i class="fas fa-rocket"></i> Get Started
+                    </a>
+                    <a href="#about" class="px-8 py-4 border-2 border-white/30 text-white font-semibold rounded-xl hover:bg-white/10 transition-all text-base flex items-center gap-2">
+                        <i class="fas fa-play-circle"></i> Learn More
+                    </a>
+                </div>
+                <div class="flex items-center gap-8 mt-10">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-white">2,500+</div>
+                        <div class="text-xs text-white/60">Students</div>
                     </div>
-                    <h2 class="text-3xl font-semibold text-gray-900 mb-2">Hello!</h2>
-                    <p class="text-gray-600">I'm the KTTC FAQ Assistant. Ask me anything about admissions, fees, academics, or campus life.</p>
-                    <div class="mt-8 flex flex-wrap gap-3 justify-center">
-                        <button onclick="quickReply('What are the admission requirements?')" class="text-sm px-5 py-2.5 bg-white border rounded-3xl hover:bg-gray-50">Admission Requirements</button>
-                        <button onclick="quickReply('How much is tuition?')" class="text-sm px-5 py-2.5 bg-white border rounded-3xl hover:bg-gray-50">Tuition Fees</button>
-                        <button onclick="quickReply('What courses are offered?')" class="text-sm px-5 py-2.5 bg-white border rounded-3xl hover:bg-gray-50">Available Courses</button>
+                    <div class="w-px h-10 bg-white/20"></div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-white">50+</div>
+                        <div class="text-xs text-white/60">Programs</div>
+                    </div>
+                    <div class="w-px h-10 bg-white/20"></div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-white">95%</div>
+                        <div class="text-xs text-white/60">Employment Rate</div>
                     </div>
                 </div>
             </div>
-
-            <!-- Input Area -->
-            <div class="border-t bg-white p-4">
-                <div class="max-w-3xl mx-auto">
-                    <div class="relative">
-                        <textarea id="user-input" rows="1" 
-                            class="w-full resize-none border-2 border-gray-200 focus:border-red-500 rounded-3xl px-6 py-4 pr-28 text-base"
-                            placeholder="Ask anything about KTTC... (supports all languages)"></textarea>
-                        <div class="absolute right-3 bottom-3 flex items-center gap-2">
-                            <button onclick="startVoiceInput()" 
-                                class="w-10 h-10 flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-2xl transition-all">
-                                <i class="fas fa-microphone text-xl"></i>
-                            </button>
-                            <button onclick="sendMessage()" 
-                                class="w-10 h-10 bg-red-600 hover:bg-red-700 text-white rounded-2xl flex items-center justify-center transition-all">
-                                <i class="fas fa-paper-plane"></i>
-                            </button>
+            <div class="hidden lg:block relative">
+                <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 shadow-2xl">
+                    <div class="bg-white rounded-2xl p-6 shadow-lg">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
+                                <i class="fas fa-comments text-red-600"></i>
+                            </div>
+                            <div>
+                                <h3 class="font-semibold text-gray-900">KTTC FAQ Chatbot</h3>
+                                <p class="text-xs text-gray-500">Ask anything about KTTC</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3 mb-4">
+                            <div class="bg-gray-100 rounded-xl rounded-tl-sm px-4 py-3 text-sm text-gray-700 max-w-[85%]">What courses does KTTC offer?</div>
+                            <div class="bg-red-50 border border-red-100 rounded-xl rounded-tr-sm px-4 py-3 text-sm text-gray-700 max-w-[85%] ml-auto">KTTC offers Diploma and Higher Diploma programs in Agriculture, Engineering, Business Studies, ICT, Education, and Hospitality.</div>
+                        </div>
+                        <div class="flex items-center gap-2 bg-gray-50 rounded-xl px-4 py-3">
+                            <i class="fas fa-microphone text-gray-400"></i>
+                            <span class="text-sm text-gray-400 flex-1">Ask about admissions, fees...</span>
+                            <i class="fas fa-paper-plane text-red-500"></i>
                         </div>
                     </div>
-                    <p class="text-center text-[10px] text-gray-400 mt-3">KTTC FAQ Bot - Powered by OpenAI - Multilingual</p>
+                    <div class="mt-4 flex items-center gap-2 justify-center">
+                        <a href="/trainer/signup" class="text-white/80 text-sm font-medium hover:text-white transition-colors">
+                            <i class="fas fa-user-plus mr-1"></i> Register to start chatting
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about" class="py-24 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16">
+                <span class="text-red-600 font-semibold text-sm uppercase tracking-wider">About KTTC</span>
+                <h2 class="text-4xl font-bold text-gray-900 mt-3 mb-4">Kenya's Premier Technical Training Institution</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">Established to train technical teachers and trainers, KTTC stands at the forefront of technical education in Kenya.</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-lg transition-shadow">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mb-5">
+                        <i class="fas fa-graduation-cap text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Our Mission</h3>
+                    <p class="text-gray-600 leading-relaxed">To train highly competent technical trainers who will equipped with modern teaching skills and industry knowledge for Kenya's industrialization.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-lg transition-shadow">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mb-5">
+                        <i class="fas fa-eye text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Our Vision</h3>
+                    <p class="text-gray-600 leading-relaxed">To be the leading center of excellence in technical teacher training in Africa, producing globally competitive technical trainers.</p>
+                </div>
+                <div class="bg-white rounded-2xl p-8 shadow-sm hover:shadow-lg transition-shadow">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mb-5">
+                        <i class="fas fa-hand-holding-heart text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Our Values</h3>
+                    <p class="text-gray-600 leading-relaxed">Excellence, integrity, innovation, inclusivity, and professional competence guide everything we do at KTTC.</p>
+                </div>
+            </div>
+            <div class="mt-16 bg-white rounded-3xl p-10 shadow-sm grid lg:grid-cols-2 gap-10 items-center">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-4">Located in Gigiri, Nairobi</h3>
+                    <p class="text-gray-600 mb-6 leading-relaxed">KTTC is situated along UN Drive in the secure Gigiri diplomatic area, opposite Gigiri Box Park. Our campus features modern workshops, laboratories, a well-stocked library, computer labs, and sports facilities.</p>
+                    <div class="flex items-center gap-6">
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-map-marker-alt text-red-500"></i>
+                            Gigiri, Nairobi
+                        </div>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <i class="fas fa-globe text-red-500"></i>
+                            kttc.ac.ke
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-red-50 rounded-xl p-5 text-center">
+                        <div class="text-3xl font-bold text-red-700">3</div>
+                        <div class="text-sm text-gray-600 mt-1">Year Diploma</div>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-5 text-center">
+                        <div class="text-3xl font-bold text-red-700">2</div>
+                        <div class="text-sm text-gray-600 mt-1">Year Higher Diploma</div>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-5 text-center">
+                        <div class="text-3xl font-bold text-red-700">6</div>
+                        <div class="text-sm text-gray-600 mt-1">Departments</div>
+                    </div>
+                    <div class="bg-red-50 rounded-xl p-5 text-center">
+                        <div class="text-3xl font-bold text-red-700">KNEC</div>
+                        <div class="text-sm text-gray-600 mt-1">Accredited</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Programs Section -->
+    <section id="programs" class="py-24 bg-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16">
+                <span class="text-red-600 font-semibold text-sm uppercase tracking-wider">Our Programs</span>
+                <h2 class="text-4xl font-bold text-gray-900 mt-3 mb-4">Explore What We Offer</h2>
+                <p class="text-gray-600 max-w-2xl mx-auto text-lg">KTTC offers a wide range of Diploma and Higher Diploma programs designed to produce competent technical trainers.</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-seedling text-green-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Agriculture</h3>
+                    <p class="text-sm text-gray-600 mb-4">Crop production, animal husbandry, agricultural economics, and farm management.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-cogs text-blue-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Engineering</h3>
+                    <p class="text-sm text-gray-600 mb-4">Mechanical, Civil, and Electrical engineering with hands-on workshop training.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-calculator text-purple-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Business Studies</h3>
+                    <p class="text-sm text-gray-600 mb-4">Accounting, finance, marketing, human resource management, and entrepreneurship.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-cyan-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-laptop-code text-cyan-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">ICT</h3>
+                    <p class="text-sm text-gray-600 mb-4">Computer science, software development, networking, and information systems.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-orange-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-chalkboard-teacher text-orange-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Education</h3>
+                    <p class="text-sm text-gray-600 mb-4">Technical teaching methods, curriculum development, and educational management.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+                <div class="program-card bg-white border border-gray-100 rounded-2xl p-7 transition-all duration-300 hover:border-red-200">
+                    <div class="w-12 h-12 bg-pink-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-utensils text-pink-600 text-lg"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">Hospitality</h3>
+                    <p class="text-sm text-gray-600 mb-4">Hotel management, culinary arts, tourism, and catering technology.</p>
+                    <div class="flex items-center gap-2 text-xs text-gray-500">
+                        <span class="bg-gray-100 px-2 py-1 rounded">Diploma</span>
+                        <span class="bg-gray-100 px-2 py-1 rounded">Higher Diploma</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Why KTTC Section -->
+    <section id="why-kttc" class="py-24 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="text-center mb-16">
+                <span class="text-red-600 font-semibold text-sm uppercase tracking-wider">Why Choose Us</span>
+                <h2 class="text-4xl font-bold text-gray-900 mt-3 mb-4">Why KTTC?</h2>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="stat-card bg-white rounded-2xl p-7 shadow-sm transition-all duration-300">
+                    <div class="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-award text-red-600"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Government Recognized</h3>
+                    <p class="text-sm text-gray-600">Fully accredited by KNEC and recognized by TSC. Our diplomas open doors.</p>
+                </div>
+                <div class="stat-card bg-white rounded-2xl p-7 shadow-sm transition-all duration-300">
+                    <div class="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-briefcase text-green-600"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">High Employment Rate</h3>
+                    <p class="text-sm text-gray-600">95% of our graduates are employed within 6 months of completion.</p>
+                </div>
+                <div class="stat-card bg-white rounded-2xl p-7 shadow-sm transition-all duration-300">
+                    <div class="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-tools text-blue-600"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Modern Facilities</h3>
+                    <p class="text-sm text-gray-600">State-of-the-art workshops, labs, and learning spaces in Gigiri.</p>
+                </div>
+                <div class="stat-card bg-white rounded-2xl p-7 shadow-sm transition-all duration-300">
+                    <div class="w-12 h-12 bg-purple-100 rounded-xl flex items-center justify-center mb-4">
+                        <i class="fas fa-money-bill-wave text-purple-600"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Affordable Fees</h3>
+                    <p class="text-sm text-gray-600">KSh 45,000 - 65,000 per semester with installment plans available.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-24 hero-bg">
+        <div class="max-w-4xl mx-auto px-6 text-center relative z-10">
+            <h2 class="text-4xl font-bold text-white mb-6">Ready to Start Your Journey?</h2>
+            <p class="text-lg text-white/70 mb-10 max-w-2xl mx-auto">Register today and get instant access to our FAQ Chatbot. Ask about admissions, courses, fees, and everything KTTC.</p>
+            <div class="flex flex-wrap gap-4 justify-center">
+                <a href="/trainer/signup" class="px-10 py-4 bg-white text-red-700 font-bold rounded-xl hover:bg-gray-100 transition-all shadow-xl text-base flex items-center gap-2">
+                    <i class="fas fa-user-plus"></i> Register Now
+                </a>
+                <a href="/trainer/login" class="px-10 py-4 border-2 border-white/30 text-white font-semibold rounded-xl hover:bg-white/10 transition-all text-base flex items-center gap-2">
+                    <i class="fas fa-sign-in-alt"></i> Sign In
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="py-20 bg-white">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid md:grid-cols-3 gap-10">
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-map-marker-alt text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Location</h3>
+                    <p class="text-sm text-gray-600">UN Drive, Gigiri, Nairobi<br>Opposite Gigiri Box Park</p>
+                </div>
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-globe text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Website</h3>
+                    <p class="text-sm text-gray-600"><a href="https://kttc.ac.ke" class="text-red-600 hover:underline">www.kttc.ac.ke</a></p>
+                </div>
+                <div class="text-center">
+                    <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-envelope text-red-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-gray-900 mb-2">Apply Online</h3>
+                    <p class="text-sm text-gray-600"><a href="https://kttc.mycampuscura.com" class="text-red-600 hover:underline">kttc.mycampuscura.com</a></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-400 py-10">
+        <div class="max-w-7xl mx-auto px-6 text-center">
+            <div class="flex items-center justify-center gap-3 mb-4">
+                <div class="w-8 h-8 bg-red-600 rounded-lg flex items-center justify-center text-white font-bold text-sm">K</div>
+                <span class="text-white font-semibold">KTTC</span>
+            </div>
+            <p class="text-sm">&copy; 2026 Kenya Technical Trainers College. All rights reserved.</p>
+            <p class="text-xs text-gray-500 mt-2">Powered by AI - KTTC FAQ Chatbot</p>
+        </div>
+    </footer>
 
     <script>
-        let conversationHistory = [];
-        let isVoiceEnabled = false;
-        let recognition = null;
-
-        function addMessage(text, isUser) {
-            const container = document.getElementById('chat-container');
-            const welcomeScreen = container.querySelector('.max-w-md');
-            if (welcomeScreen) welcomeScreen.remove();
-
-            const msgDiv = document.createElement('div');
-            msgDiv.className = `flex ${isUser ? 'justify-end' : 'justify-start'} message`;
-            msgDiv.innerHTML = `
-                <div class="${isUser ? 'chat-bubble-user text-white max-w-[80%]' : 'chat-bubble-bot max-w-[80%]'} rounded-3xl px-6 py-4">
-                    <p class="text-[15px] leading-relaxed">${text}</p>
-                </div>
-            `;
-            container.appendChild(msgDiv);
-            container.scrollTop = container.scrollHeight;
-        }
-
-        async function sendMessage() {
-            const input = document.getElementById('user-input');
-            const message = input.value.trim();
-            if (!message) return;
-
-            addMessage(message, true);
-            input.value = '';
-
-            const thinkingDiv = document.createElement('div');
-            thinkingDiv.className = 'flex justify-start message';
-            thinkingDiv.id = 'thinking-indicator';
-            thinkingDiv.innerHTML = `
-                <div class="chat-bubble-bot max-w-[80%] rounded-3xl px-6 py-4">
-                    <p class="text-[15px] leading-relaxed text-gray-400">Thinking...</p>
-                </div>
-            `;
-            document.getElementById('chat-container').appendChild(thinkingDiv);
-            document.getElementById('chat-container').scrollTop = document.getElementById('chat-container').scrollHeight;
-
-            try {
-                const res = await fetch('/api/chat', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message })
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.add('nav-scrolled');
+                nav.querySelectorAll('a').forEach(a => {
+                    if (!a.classList.contains('px-5')) a.classList.add('text-gray-700');
                 });
-                const data = await res.json();
-
-                const indicator = document.getElementById('thinking-indicator');
-                if (indicator) indicator.remove();
-
-                if (data.answer) {
-                    addMessage(data.answer, false);
-                    saveToHistory(message, data.answer);
-                } else if (data.error) {
-                    addMessage("Sorry, an error occurred: " + data.error, false);
-                }
-            } catch (err) {
-                const indicator = document.getElementById('thinking-indicator');
-                if (indicator) indicator.remove();
-                addMessage("Sorry, something went wrong. Please try again.", false);
-            }
-        }
-
-        function quickReply(text) {
-            document.getElementById('user-input').value = text;
-            sendMessage();
-        }
-
-        function saveToHistory(question, answer) {
-            conversationHistory.unshift({ q: question, a: answer, time: new Date().toLocaleTimeString() });
-            renderHistory();
-        }
-
-        function renderHistory() {
-            const list = document.getElementById('history-list');
-            list.innerHTML = conversationHistory.map((item, i) => `
-                <div onclick="loadHistory(${i})" class="p-4 bg-gray-50 hover:bg-white border rounded-3xl cursor-pointer transition-all">
-                    <p class="text-sm font-medium line-clamp-1">${item.q}</p>
-                    <p class="text-xs text-gray-500 mt-1">${item.time}</p>
-                </div>
-            `).join('');
-        }
-
-        function loadHistory(index) {
-            alert(`Full conversation:\nQ: ${conversationHistory[index].q}\nA: ${conversationHistory[index].a}`);
-        }
-
-        function showHistory() {
-            const sidebar = document.getElementById('history-sidebar');
-            sidebar.classList.toggle('hidden');
-        }
-
-        function startVoiceInput() {
-            if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
-                alert("Voice input not supported in your browser. Try Chrome.");
-                return;
-            }
-
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            recognition = new SpeechRecognition();
-            recognition.lang = 'en-US';
-            recognition.interimResults = false;
-
-            recognition.onresult = (event) => {
-                const transcript = event.results[0][0].transcript;
-                document.getElementById('user-input').value = transcript;
-                sendMessage();
-            };
-
-            recognition.onerror = () => alert("Voice recognition error. Please try again.");
-            recognition.start();
-        }
-
-        function toggleVoice() {
-            isVoiceEnabled = !isVoiceEnabled;
-            document.getElementById('voice-status').textContent = isVoiceEnabled ? 'Voice On' : 'Voice Off';
-        }
-
-        document.getElementById('user-input').addEventListener('keydown', function(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                sendMessage();
+            } else {
+                nav.classList.remove('nav-scrolled');
+                nav.querySelectorAll('a').forEach(a => {
+                    if (!a.classList.contains('px-5')) a.classList.remove('text-gray-700');
+                });
             }
         });
-
-        window.onload = () => {
-            renderHistory();
-            setTimeout(() => {
-                document.getElementById('user-input').focus();
-            }, 800);
-        };
     </script>
 </body>
 </html>

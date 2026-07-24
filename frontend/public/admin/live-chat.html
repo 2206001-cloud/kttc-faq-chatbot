@@ -1,175 +1,90 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>Live Chat | KTTC FAQ Admin</title>
-
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <script>
 if (!localStorage.getItem("admin_token")) { window.location = "/admin/login.html"; }
 </script>
-
 </head>
-
 <body>
 
-<!-- Sidebar -->
-
 <div class="sidebar">
-
-<div class="logo">
-KTTC Admin
-</div>
-
+<div class="logo">KTTC Admin</div>
 <div class="menu">
-
-<a href="dashboard.html">
-<i class="fa fa-chart-line"></i>
-Dashboard
-</a>
-
-<a href="faq.html">
-<i class="fa fa-circle-question"></i>
-FAQ Management
-</a>
-
-<a href="live-chat.html" class="active">
-<i class="fa fa-comments"></i>
-Live Chat
-</a>
-
-<a href="conversations.html">
-<i class="fa fa-clock-rotate-left"></i>
-Conversation Logs
-</a>
-
-<a href="logout.html">
-    <i class="fa fa-right-from-bracket"></i>
-    Logout
-</a>
-
+<a href="dashboard.html"><i class="fa fa-chart-line"></i> Dashboard</a>
+<a href="faq.html"><i class="fa fa-circle-question"></i> FAQ Management</a>
+<a href="live-chat.html" class="active"><i class="fa fa-comments"></i> Live Chat</a>
+<a href="conversations.html"><i class="fa fa-clock-rotate-left"></i> Conversation Logs</a>
+<a href="logout.html"><i class="fa fa-right-from-bracket"></i> Logout</a>
 </div>
-
 </div>
-
-<!-- Main -->
 
 <div class="main">
-
 <div class="topbar">
-
 <h2>Live Chat Testing</h2>
-
 <div class="profile">
-
-<i class="fa fa-bell"></i>
-
-<i class="fa fa-user-circle fa-2x"></i>
-
+<i class="fa fa-bell" style="cursor:pointer;font-size:20px;"></i>
 </div>
-
 </div>
 
 <div class="chat-container">
-
 <div class="chat-header">
-
 <h3>KTTC FAQ Chatbot</h3>
-
-<span class="online">
-🟢 Online
-</span>
-
+<span class="online">🟢 Online</span>
 </div>
 
 <div class="chat-body" id="chatBody">
-
 <div class="bot-message">
-
-Hello 👋
-
-I'm the KTTC FAQ Chatbot.
-
-Ask me anything about admissions, fees, courses, examinations, hostels or campus life.
-
+Hello! I'm the KTTC FAQ Chatbot. Ask me anything about admissions, fees, courses, examinations, hostels, or campus life.
 </div>
-
 </div>
 
 <div class="chat-footer">
-
-<input
-type="text"
-id="message"
-placeholder="Type your message...">
-
-<button onclick="sendMessage()">
-
-<i class="fa fa-paper-plane"></i>
-
-Send
-
-</button>
-
+<input type="text" id="message" placeholder="Type your message..." onkeydown="if(event.key==='Enter')sendMessage()">
+<button onclick="sendMessage()"><i class="fa fa-paper-plane"></i> Send</button>
 </div>
-
 </div>
-
 </div>
 
 <script>
+async function sendMessage() {
+    let input = document.getElementById("message");
+    let text = input.value.trim();
+    if (text === "") return;
 
-function sendMessage(){
+    let chat = document.getElementById("chatBody");
 
-let input=document.getElementById("message");
+    chat.innerHTML += `<div class="user-message">${text}</div>`;
+    input.value = "";
+    chat.scrollTop = chat.scrollHeight;
 
-let text=input.value.trim();
+    chat.innerHTML += `<div class="bot-message" id="typing">Typing...</div>`;
+    chat.scrollTop = chat.scrollHeight;
 
-if(text==="") return;
+    try {
+        const res = await fetch("/api/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text })
+        });
+        const data = await res.json();
 
-let chat=document.getElementById("chatBody");
+        const typing = document.getElementById("typing");
+        if (typing) typing.remove();
 
-chat.innerHTML+=`
+        chat.innerHTML += `<div class="bot-message">${data.answer || "Sorry, something went wrong."}</div>`;
+    } catch(e) {
+        const typing = document.getElementById("typing");
+        if (typing) typing.remove();
+        chat.innerHTML += `<div class="bot-message">Error: Could not reach the chatbot.</div>`;
+    }
 
-<div class="user-message">
-
-${text}
-
-</div>
-
-`;
-
-setTimeout(()=>{
-
-chat.innerHTML+=`
-
-<div class="bot-message">
-
-This is a demo response.
-
-After connecting OpenAI, the chatbot will answer your question automatically.
-
-</div>
-
-`;
-
-chat.scrollTop=chat.scrollHeight;
-
-},700);
-
-input.value="";
-
-chat.scrollTop=chat.scrollHeight;
-
+    chat.scrollTop = chat.scrollHeight;
 }
-
 </script>
-
 </body>
-
 </html>

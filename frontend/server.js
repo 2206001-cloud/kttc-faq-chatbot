@@ -49,6 +49,10 @@ app.get("/trainer/dashboard", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "trainer", "dashboard.html"));
 });
 
+app.get("/chat", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "chat.html"));
+});
+
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "public", "index.html"));
 });
