@@ -159,8 +159,48 @@ body{
     margin-bottom:25px;
 }
 
+.box canvas {
+    width: 100%;
+    height: 260px;
+}
+
 .box h2{
     margin-bottom:15px;
+}
+
+.chart-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+}
+
+.chart-toggle{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.chart-toggle-btn{
+    background:#f1f5f9;
+    color:#333;
+    border:1px solid #d1d5db;
+    padding:10px 16px;
+    border-radius:999px;
+    font-size:0.95rem;
+}
+
+.chart-toggle-btn.active{
+    background:#9f1d20;
+    color:#fff;
+    border-color:#9f1d20;
+}
+
+.chart-toggle-btn:hover{
+    background:#7d1618;
+    color:#fff;
+    border-color:#7d1618;
 }
 
 /* Table */
@@ -545,6 +585,46 @@ textarea{
     display:flex;
     justify-content:space-between;
     align-items:center;
+}
+
+.chat-header h3 {
+    margin: 0;
+}
+
+.chat-subtitle {
+    margin: 4px 0 0;
+    font-size: 13px;
+    opacity: 0.85;
+}
+
+.chat-controls {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.chat-controls select,
+.chat-controls button {
+    border-radius: 10px;
+    border: none;
+    padding: 10px 14px;
+    font-size: 13px;
+}
+
+.chat-controls select {
+    min-width: 150px;
+}
+
+.chat-controls button {
+    background: #fff;
+    color: #9f1d20;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.chat-controls button.active {
+    background: #f3f3f3;
 }
 
 .online{

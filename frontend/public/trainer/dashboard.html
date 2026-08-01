@@ -49,6 +49,22 @@
             <!-- Chat Tab -->
             <div id="tab-chat" class="tab-section active">
                 <div class="chat-wrapper">
+                    <div class="chat-toolbar">
+                        <div style="width:100%; font-size:13px; color:#444; margin-bottom:8px;">Open this page through <strong>http://localhost:3000/trainer/dashboard.html</strong> or the trainer portal for voice and speaker support.</div>
+                        <div class="toolbar-group">
+                            <label for="voiceLanguage">Language</label>
+                            <select id="voiceLanguage" onchange="updateRecognitionLanguage()">
+                                <option value="en-US">English (US)</option>
+                                <option value="sw-KE">Swahili (KE)</option>
+                                <option value="fr-FR">French</option>
+                                <option value="ar-SA">Arabic</option>
+                            </select>
+                        </div>
+                        <div class="toolbar-actions">
+                            <button id="recordBtn" onclick="toggleVoiceRecording()"><i class="fas fa-microphone"></i> Record</button>
+                            <button id="ttsBtn" onclick="toggleTTS()"><i class="fas fa-volume-high"></i> Speaker Off</button>
+                        </div>
+                    </div>
                     <div id="chat-messages" class="chat-messages">
                         <div class="welcome-msg">
                             <i class="fas fa-graduation-cap"></i>
@@ -66,6 +82,8 @@
                     </div>
                     <div class="chat-input-area">
                         <input type="text" id="chat-input" placeholder="Ask anything about KTTC..." onkeydown="if(event.key==='Enter')sendMessage()">
+                        <button onclick="toggleVoiceRecording()"><i class="fas fa-microphone"></i></button>
+                        <button onclick="toggleTTS()"><i class="fas fa-volume-high"></i> Speaker Off</button>
                         <button onclick="sendMessage()"><i class="fas fa-paper-plane"></i> Send</button>
                     </div>
                 </div>

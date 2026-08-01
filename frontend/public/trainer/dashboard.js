@@ -2,6 +2,9 @@ const API_BASE = "/api/trainer";
 let trainerToken = localStorage.getItem("trainer_token");
 let trainerId = localStorage.getItem("trainer_id");
 let conversationHistory = [];
+let recognition = null;
+let isListening = false;
+let speakerEnabled = false;
 
 function getHeaders() {
     return {
@@ -55,6 +58,72 @@ function addMessage(text, isUser) {
     container.scrollTop = container.scrollHeight;
 }
 
+function updateRecognitionLanguage() {
+    if (recognition) {
+        recognition.lang = document.getElementById("voiceLanguage").value;
+    }
+}
+
+function toggleVoiceRecording() {
+    const button = document.getElementById("recordBtn");
+    if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+        alert('Voice input is not supported in your browser. Use Chrome or Edge.');
+        return;
+    }
+
+    if (isListening) {
+        recognition.stop();
+        button.innerHTML = '<i class="fas fa-microphone"></i> Record';
+        button.classList.remove('active');
+        return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = document.getElementById("voiceLanguage").value;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+        isListening = true;
+        button.innerHTML = '<i class="fas fa-stop"></i> Stop';
+        button.classList.add('active');
+    };
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("chat-input").value = transcript;
+        sendMessage();
+    };
+
+    recognition.onerror = () => {
+        alert('Voice recognition error. Please try again.');
+    };
+
+    recognition.onend = () => {
+        isListening = false;
+        button.innerHTML = '<i class="fas fa-microphone"></i> Record';
+        button.classList.remove('active');
+    };
+
+    recognition.start();
+}
+
+function toggleTTS() {
+    speakerEnabled = !speakerEnabled;
+    const button = document.getElementById("ttsBtn");
+    button.innerHTML = speakerEnabled ? '<i class="fas fa-volume-high"></i> Speaker On' : '<i class="fas fa-volume-high"></i> Speaker Off';
+    button.classList.toggle('active', speakerEnabled);
+}
+
+function speakText(text) {
+    if (!speakerEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = document.getElementById("voiceLanguage").value || 'en-US';
+    window.speechSynthesis.speak(utterance);
+}
+
 function escapeHtml(text) {
     const div = document.createElement("div");
     div.textContent = text;
@@ -89,6 +158,7 @@ async function sendMessage() {
 
         if (data.answer) {
             addMessage(data.answer, false);
+            speakText(data.answer);
             conversationHistory.unshift({
                 q: message,
                 a: data.answer,

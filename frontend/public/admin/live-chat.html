@@ -33,8 +33,21 @@ if (!localStorage.getItem("admin_token")) { window.location = "/admin/login.html
 
 <div class="chat-container">
 <div class="chat-header">
-<h3>KTTC FAQ Chatbot</h3>
-<span class="online">🟢 Online</span>
+<div>
+    <h3>KTTC FAQ Chatbot</h3>
+    <p class="chat-subtitle">Voice recorder, speaker output, and multilingual input support.</p>
+    <p style="font-size:13px; color:#666; margin-top:6px;">Use this page through <strong>http://localhost:3000/admin/live-chat.html</strong> or the admin portal for full voice and chart functionality.</p>
+</div>
+<div class="chat-controls">
+    <select id="voiceLanguage" onchange="updateRecognitionLanguage()">
+        <option value="en-US">English (US)</option>
+        <option value="sw-KE">Swahili (KE)</option>
+        <option value="fr-FR">French</option>
+        <option value="ar-SA">Arabic</option>
+    </select>
+    <button id="recordBtn" onclick="toggleVoiceRecording()"><i class="fa fa-microphone"></i> Record</button>
+    <button id="ttsBtn" onclick="toggleTTS()"><i class="fa fa-volume-high"></i> Speaker Off</button>
+</div>
 </div>
 
 <div class="chat-body" id="chatBody">
@@ -76,7 +89,9 @@ async function sendMessage() {
         const typing = document.getElementById("typing");
         if (typing) typing.remove();
 
-        chat.innerHTML += `<div class="bot-message">${data.answer || "Sorry, something went wrong."}</div>`;
+        const answer = data.answer || "Sorry, something went wrong.";
+        chat.innerHTML += `<div class="bot-message">${answer}</div>`;
+        speakText(answer);
     } catch(e) {
         const typing = document.getElementById("typing");
         if (typing) typing.remove();
@@ -84,6 +99,76 @@ async function sendMessage() {
     }
 
     chat.scrollTop = chat.scrollHeight;
+}
+
+let recognition = null;
+let isListening = false;
+let speakerEnabled = false;
+
+function updateRecognitionLanguage() {
+    if (recognition) {
+        recognition.lang = document.getElementById("voiceLanguage").value;
+    }
+}
+
+function toggleVoiceRecording() {
+    const button = document.getElementById("recordBtn");
+    if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+        alert('Voice input is not supported in your browser. Use Chrome or Edge.');
+        return;
+    }
+
+    if (isListening) {
+        recognition.stop();
+        button.innerHTML = '<i class="fa fa-microphone"></i> Record';
+        button.classList.remove('active');
+        return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = document.getElementById("voiceLanguage").value;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+        isListening = true;
+        button.innerHTML = '<i class="fa fa-stop"></i> Stop';
+        button.classList.add('active');
+    };
+
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById("message").value = transcript;
+        sendMessage();
+    };
+
+    recognition.onerror = () => {
+        alert('Voice recognition error. Please try again.');
+    };
+
+    recognition.onend = () => {
+        isListening = false;
+        button.innerHTML = '<i class="fa fa-microphone"></i> Record';
+        button.classList.remove('active');
+    };
+
+    recognition.start();
+}
+
+function toggleTTS() {
+    speakerEnabled = !speakerEnabled;
+    const button = document.getElementById("ttsBtn");
+    button.innerHTML = speakerEnabled ? '<i class="fa fa-volume-high"></i> Speaker On' : '<i class="fa fa-volume-high"></i> Speaker Off';
+    button.classList.toggle('active', speakerEnabled);
+}
+
+function speakText(text) {
+    if (!speakerEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = document.getElementById("voiceLanguage").value || 'en-US';
+    window.speechSynthesis.speak(utterance);
 }
 </script>
 </body>
