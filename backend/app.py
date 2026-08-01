@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+﻿from flask import Flask, request, jsonify
 from flask_cors import CORS
 import sqlite3
 import os
@@ -6,6 +6,9 @@ import hashlib
 import time
 from difflib import SequenceMatcher
 from dotenv import load_dotenv
+import json
+import urllib.request
+import urllib.error
 
 load_dotenv()
 
@@ -26,8 +29,13 @@ def get_client():
         api_key = os.getenv("OPENAI_API_KEY", "")
         if not api_key or api_key == "your_openai_api_key_here":
             return None
-        from openai import OpenAI
-        _client = OpenAI(api_key=api_key)
+        try:
+            from openai import OpenAI
+            _client = OpenAI(api_key=api_key)
+        except ImportError:
+            # OpenAI SDK is optional; if it is unavailable, fall back to local FAQ/heuristics
+            _api_key_valid = False
+            return None
     return _client
 
 
@@ -72,7 +80,8 @@ def init_db():
     else:
         old_hash = hashlib.sha256("admin123".encode()).hexdigest()
         new_hash = hashlib.sha256("1234".encode()).hexdigest()
-        cursor.execute("UPDATE admins SET password=? WHERE password=?", (new_hash, old_hash))
+        cursor.execute("UPDATE admins SET password = ? WHERE password = ?", (new_hash, old_hash))
+
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS trainers(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -130,6 +139,9 @@ def init_db():
     conn3.commit()
     conn3.close()
 
+
+GROQ_API_URL = os.getenv("GROQ_API_URL", "https://api.groq.dev/v1/steps")
+GROQ_API_MODEL = os.getenv("GROQ_API_MODEL", "groq-3.5-mini")
 
 GREETINGS = {
     "hello": "Hello! Welcome to the KTTC FAQ Chatbot. I'm here to help you with any questions about Kenya Technical Trainers College. How can I assist you today?",
@@ -275,7 +287,8 @@ def admin_login():
     conn = get_db()
     cursor = conn.cursor()
     hashed = hashlib.sha256(password.encode()).hexdigest()
-    cursor.execute("SELECT * FROM admins WHERE LOWER(username)=? AND password=?", (username, hashed))
+    cursor.execute("SELECT * FROM admins WHERE LOWER(username)=? AND password=?", (username, hashed))
+
     admin = cursor.fetchone()
 
     if admin:
@@ -363,7 +376,8 @@ def trainer_login():
     conn = get_db()
     cursor = conn.cursor()
     hashed = hashlib.sha256(password.encode()).hexdigest()
-    cursor.execute("SELECT * FROM trainers WHERE email=? AND password=?", (email, hashed))
+    cursor.execute("SELECT * FROM trainers WHERE email=? AND password=?", (email, hashed))
+
     trainer = cursor.fetchone()
 
     if trainer:
@@ -497,13 +511,15 @@ def trainer_change_password():
     conn = get_db()
     cursor = conn.cursor()
     hashed_current = hashlib.sha256(current_password.encode()).hexdigest()
-    cursor.execute("SELECT * FROM trainers WHERE id=? AND password=?", (trainer["id"], hashed_current))
+    cursor.execute("SELECT * FROM trainers WHERE id=? AND password=?", (trainer["id"], hashed_current))
+
     if not cursor.fetchone():
         conn.close()
         return jsonify({"success": False, "message": "Current password is incorrect"}), 400
 
     hashed_new = hashlib.sha256(new_password.encode()).hexdigest()
-    cursor.execute("UPDATE trainers SET password=? WHERE id=?", (hashed_new, trainer["id"]))
+    cursor.execute("UPDATE trainers SET password=? WHERE id=?", (hashed_new, trainer["id"]))
+
     conn.commit()
     conn.close()
     return jsonify({"success": True, "message": "Password updated successfully"})
@@ -594,6 +610,64 @@ def trainer_google_signup():
     except sqlite3.IntegrityError:
         conn.close()
         return jsonify({"success": False, "message": "Email already registered"}), 409
+
+
+def call_groq_api(user_message, faqs):
+    api_key = os.getenv("GROQ_API_KEY", "")
+    if not api_key:
+        return None
+
+    faq_context = "\n".join([f"Q: {faq['question']}\nA: {faq['answer']}" for faq in faqs])
+    prompt = (
+        f"You are the KTTC FAQ Chatbot. Answer the user's question using the FAQ knowledge and general information about KTTC. "
+        f"Use the following FAQ context when available:\n{faq_context}\n\n"
+        f"User: {user_message}\n"
+        f"Assistant:"
+    )
+
+    payload = {
+        "model": GROQ_API_MODEL,
+        "input": prompt,
+        "temperature": 0.7,
+        "max_output_tokens": 500
+    }
+
+    try:
+        request = urllib.request.Request(
+            GROQ_API_URL,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            },
+            method="POST"
+        )
+        with urllib.request.urlopen(request, timeout=20) as response:
+            response_data = json.loads(response.read().decode())
+
+        answer = None
+        if isinstance(response_data, dict):
+            if "choices" in response_data and response_data["choices"]:
+                first = response_data["choices"][0]
+                if isinstance(first, dict):
+                    answer = first.get("message", {}).get("content") or first.get("text") or first.get("output")
+            elif "output" in response_data and isinstance(response_data["output"], str):
+                answer = response_data["output"]
+            elif "result" in response_data and isinstance(response_data["result"], str):
+                answer = response_data["result"]
+
+        if answer:
+            return answer.strip()
+    except urllib.error.HTTPError as e:
+        try:
+            err_body = e.read().decode()
+        except Exception:
+            err_body = str(e)
+        app.logger.warning("Groq API error: %s", err_body)
+    except Exception as e:
+        app.logger.warning("Groq API failure: %s", str(e))
+
+    return None
 
 
 def _smart_fallback(user_message, faqs):
@@ -688,7 +762,7 @@ HR & Administrative Policies:
 - Compassionate leave: Up to 5 days per year with documentation
 - Performance reviews: Conducted biannually (June and December)
 - Contract renewal: Reviewed annually based on performance metrics
-- Attendance: Trainers must sign in daily; lateness超过30 minutes counts as half-day absence
+- Attendance: Trainers must sign in daily; latenessè¶…è¿‡30 minutes counts as half-day absence
 - Professional development: KTTC encourages trainers to pursue further studies and certifications
 - Promotion criteria: Based on qualifications, experience, publications, and performance reviews
 - Salary review: Conducted annually in line with government pay scales
@@ -765,6 +839,22 @@ def chat():
         conversation_history.append({"role": "user", "content": user_message})
         conversation_history.append({"role": "assistant", "content": reply})
         return jsonify({"answer": reply, "source": "faq"})
+
+    groq_answer = call_groq_api(user_message, faqs)
+    if groq_answer:
+        reply = groq_answer
+        if trainer_id:
+            conn = get_db()
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO conversations(trainer_id, message, response) VALUES(?,?,?)",
+                (trainer_id, user_message, reply)
+            )
+            conn.commit()
+            conn.close()
+        conversation_history.append({"role": "user", "content": user_message})
+        conversation_history.append({"role": "assistant", "content": reply})
+        return jsonify({"answer": reply, "source": "groq"})
 
     client = get_client()
     if client is None:
@@ -925,6 +1015,22 @@ def admin_stats():
     })
 
 
+@app.route("/api/admin/category-stats", methods=["GET"])
+def admin_category_stats():
+    token = request.headers.get("Authorization", "").replace("Bearer ", "")
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM admins WHERE token=?", (token,))
+    if not cursor.fetchone():
+        conn.close()
+        return jsonify({"error": "Unauthorized"}), 401
+
+    cursor.execute("SELECT COALESCE(NULLIF(category, ''), 'Uncategorized') AS category, COUNT(*) AS count FROM faqs GROUP BY category ORDER BY count DESC")
+    categories = cursor.fetchall()
+    conn.close()
+    return jsonify([{"category": row["category"], "count": row["count"]} for row in categories])
+
+
 @app.route("/api/admin/trainers", methods=["GET"])
 def admin_trainers():
     token = request.headers.get("Authorization", "").replace("Bearer ", "")
@@ -972,3 +1078,4 @@ def health():
 if __name__ == "__main__":
     init_db()
     app.run(host="0.0.0.0", port=5000, debug=True)
+

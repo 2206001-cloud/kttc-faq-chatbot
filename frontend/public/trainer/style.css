@@ -327,6 +327,63 @@ body {
     background: #fafafa;
 }
 
+.chat-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 24px 0;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.toolbar-group label {
+    font-size: 13px;
+    color: #555;
+}
+
+.toolbar-group select {
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 10px 14px;
+    background: white;
+    color: #333;
+}
+
+.toolbar-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.toolbar-actions button {
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: none;
+    background: #9f1d20;
+    color: white;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s ease;
+}
+
+.toolbar-actions button:hover {
+    background: #7d1618;
+}
+
+.toolbar-actions button.active {
+    background: #6a1517;
+}
+
 .chat-messages .welcome-msg {
     text-align: center;
     padding: 60px 20px;
